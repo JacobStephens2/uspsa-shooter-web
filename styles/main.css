@@ -188,3 +188,16 @@ body {
   outline: 2px solid var(--range-amber-bright);
   outline-offset: 2px;
 }
+
+/* Link from the title screen to the same game in other engines */
+.menu-versions {
+  display: block;
+  margin-top: 16px;
+  color: var(--range-amber-bright);
+  text-align: center;
+  text-underline-offset: 0.2em;
+}
+
+.menu-versions:hover {
+  color: var(--range-text);
+}

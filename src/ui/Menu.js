@@ -544,11 +544,17 @@ export class Menu {
     settings.appendChild(volWrap);
     settings.appendChild(muteWrap);
 
+    const versions = document.createElement('a');
+    versions.className = 'menu-versions';
+    versions.href = 'https://range.stephens.page/';
+    versions.textContent = 'Play it in Bevy, Unity or Unreal Engine';
+
     panel.appendChild(title);
     panel.appendChild(sub);
     panel.appendChild(ctaRow);
     panel.appendChild(controls);
     panel.appendChild(settings);
+    panel.appendChild(versions);
     s.appendChild(panel);
     return s;
   }
