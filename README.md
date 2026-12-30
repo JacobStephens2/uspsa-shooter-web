@@ -1,9 +1,9 @@
-# Practical Range — 3D USPSA Shooter
+# Practical Range — 3D Target Shooter
 
-A browser-based 3D shooter that simulates a two-stage **USPSA** (United States
-Practical Shooting Association) match. Draw down on cardboard targets and steel
-poppers against the clock, then face a live-fire scenario where a hostile
-**ranchero** shoots back. Built with [Three.js](https://threejs.org/) and fully
+A browser-based 3D shooter that simulates a two-stage practical-shooting match.
+Draw down on cardboard targets and steel poppers against the clock, then face a
+live-fire scenario where a **gunman** shoots back. Built with
+[Three.js](https://threejs.org/) and fully
 **procedural audio** (Web Audio API) — no asset files, works offline.
 
 ![range](https://img.shields.io/badge/engine-three.js-black) ![vite](https://img.shields.io/badge/build-vite-646cff)
@@ -13,7 +13,7 @@ poppers against the clock, then face a live-fire scenario where a hostile
 | Stage | Name | Course of fire |
 |------:|------|----------------|
 | 1 | **Steel & Paper** | 5 cardboard targets (2 rounds each), 3 steel poppers, 2 white no-shoots. Pure marksmanship against the clock. |
-| 2 | **The Ranchero** | Paper + steel **plus** an armed hostile who returns fire. Use the barrels for cover, break his line of sight, and stop the threat — without hitting the hostage. |
+| 2 | **The Holdout** | Paper + steel **plus** an armed hostile who returns fire. Use the barrels for cover, break his line of sight, and stop the threat — without hitting the hostage. |
 
 Stages are scored USPSA-style (minor power factor):
 
@@ -30,7 +30,7 @@ Stages are scored USPSA-style (minor power factor):
 | Sprint | `Shift` |
 | Crouch (break line of sight behind cover) | `Ctrl` / `C` |
 | Look / Aim | Mouse |
-| Fire | Left click |
+| Fire (semi-auto) | Left click, one shot each |
 | Reload | `R` |
 | Finish stage | `F` (or `Enter`) |
 | Pause | `Esc` |
@@ -73,7 +73,7 @@ src/
     entities/
       Target.js        USPSA cardboard target with printed scoring zones
       SteelPopper.js   falling steel popper
-      Ranchero.js      stage-2 hostile AI (telegraph → fire, respects cover)
+      Gunman.js        stage-2 hostile AI (telegraph → fire, respects cover)
   world/
     Environment.js     ground, sky, golden-hour lighting, shooting-bay builder
   audio/

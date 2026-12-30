@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { Stage } from './Stage.js';
 import { Target } from './entities/Target.js';
 import { SteelPopper } from './entities/SteelPopper.js';
-import { Ranchero } from './entities/Ranchero.js';
+import { Gunman } from './entities/Gunman.js';
 
 /*
-  Stage 2 — "The Ranchero". A live-fire scenario: paper targets and a hostage
-  (no-shoot), but a hostile ranchero is downrange and he shoots back. Use the
+  Stage 2 — "The Holdout". A live-fire scenario: paper targets and a hostage
+  (no-shoot), but a gunman is downrange and he shoots back. Use the
   barrels for cover, break his line of sight, and stop the threat before it
   stops you.
 */
@@ -20,11 +20,11 @@ export class Stage2 extends Stage {
     super(ctx);
     this.services = ctx.services;
     this.number = 2;
-    this.name = 'The Ranchero';
+    this.name = 'The Holdout';
     this.description =
-      'A hostile ranchero is holed up downrange and he is armed. Break his line of sight behind the barrels, neutralize the threat, and clear the paper — without hitting the hostage.';
+      'A gunman is holed up downrange. Break his line of sight behind the barrels, neutralize the threat, and clear the paper — without hitting the hostage.';
     this.parLines = [
-      'STOP THE THREAT — down the ranchero (he shoots back!)',
+      'STOP THE THREAT — down the gunman (he shoots back!)',
       '3 paper targets — 2 rounds each',
       '1 steel popper — must fall',
       'Hostage no-shoot present — do NOT hit (−10)',
@@ -51,7 +51,7 @@ export class Stage2 extends Stage {
       { x: -3.6, z: -8.6 },
     ];
     const steel = [{ x: 5.2, z: -12.5 }];
-    const rancheroPos = { x: 1.5, y: 0, z: -10.6 };
+    const gunmanPos = { x: 1.5, y: 0, z: -10.6 };
 
     let id = 0;
     for (const p of shoot) {
@@ -75,17 +75,17 @@ export class Stage2 extends Stage {
       );
     }
 
-    // --- the hostile ranchero -----------------------------------------
+    // --- the gunman -------------------------------------------------
     const svc = this.services;
     const enemyEye = new THREE.Vector3();
-    let ranchero = null;
-    ranchero = new Ranchero({
-      position: rancheroPos,
-      rotationY: this.facePlayer(rancheroPos.x, rancheroPos.z),
+    let gunman = null;
+    gunman = new Gunman({
+      position: gunmanPos,
+      rotationY: this.facePlayer(gunmanPos.x, gunmanPos.z),
       getPlayerPosition: () => svc.player.getChestPosition(),
       isPlayerTargetable: () => {
-        if (!svc.player.alive || !ranchero || !ranchero.alive) return false;
-        enemyEye.set(ranchero.root.position.x, ranchero.root.position.y + 1.5, ranchero.root.position.z);
+        if (!svc.player.alive || !gunman || !gunman.alive) return false;
+        enemyEye.set(gunman.root.position.x, gunman.root.position.y + 1.5, gunman.root.position.z);
         return svc.hasLineOfSight(enemyEye, svc.player.getChestPosition());
       },
       damagePlayer: (amt) => svc.damagePlayer(amt),
@@ -94,6 +94,6 @@ export class Stage2 extends Stage {
       sfx: svc.sfx,
       difficulty: 0.5,
     });
-    this._setRanchero(ranchero);
+    this._setGunman(gunman);
   }
 }

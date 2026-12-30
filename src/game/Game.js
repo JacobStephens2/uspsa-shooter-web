@@ -61,6 +61,7 @@ export class Game {
     this.elapsed = 0;
     this._cdT = 0;
     this._cdIndex = 0;
+    this._triggerPulled = false; // one click waiting to become one shot
 
     // scratch
     this._v1 = new THREE.Vector3();
@@ -139,6 +140,8 @@ export class Game {
         this.weapon.dryFire();
         this.sfx.dryFire();
         this.hud.toast('EMPTY — press R to reload', 900);
+      } else {
+        this._triggerPulled = true;
       }
     });
     this.input.on('keydown', (code) => {
@@ -225,6 +228,7 @@ export class Game {
     this.elapsed = 0;
     this._cdT = 0;
     this._cdIndex = 0;
+    this._triggerPulled = false;
     this.state = 'countdown';
     this.menu.showCountdown(COUNTDOWN[0][1]);
   }
@@ -278,7 +282,7 @@ export class Game {
     this.sfx.stageFail();
     this.menu.showFailed({
       stageName: this.stage.name,
-      reason: 'You were neutralized by the ranchero.',
+      reason: 'You were neutralized by the gunman.',
       onRetry: () => this._beginStage(this.stageIndex),
       onQuit: () => this._quitToTitle(),
     });
@@ -313,6 +317,7 @@ export class Game {
   _pause() {
     if (this.state !== 'running') return;
     this.state = 'paused';
+    this._triggerPulled = false;
     this.input.exitLock();
     this.input.clearKeys();
     this.menu.showPause({
@@ -356,7 +361,10 @@ export class Game {
   /*  Shooting                                                           */
   /* ================================================================== */
   _handleShooting() {
-    if (this.input.isFiring && this.weapon.canFire()) {
+    if (this.weapon.isReloading) this._triggerPulled = false; // don't fire later from a click made mid-reload
+    // Semi-auto: each click fires once. A click during the brief cooldown waits for it to end.
+    if (this._triggerPulled && this.weapon.canFire()) {
+      this._triggerPulled = false;
       const shot = this.weapon.fire();
       this.player.addRecoil(shot.recoilPitch, shot.recoilYaw);
       this.sfx.gunshot();
@@ -483,7 +491,7 @@ export class Game {
     this.hud.setStageInfo(this.stage.name, this.stage.remaining, this.stage.totalTargets);
     if (this.stage.hasThreat) {
       this.hud.setHealth(this.player.health, this.player.maxHealth);
-      this.hud.setThreat(!!(this.stage.ranchero && this.stage.ranchero.alive));
+      this.hud.setThreat(!!(this.stage.gunman && this.stage.gunman.alive));
     }
 
     // --- win / lose ---
@@ -536,11 +544,11 @@ const STAGE_META = [
   },
   {
     number: 2,
-    name: 'The Ranchero',
+    name: 'The Holdout',
     description:
-      'A hostile ranchero is holed up downrange and he is armed. Break his line of sight behind the barrels, neutralize the threat, and clear the paper — without hitting the hostage.',
+      'A gunman is holed up downrange. Break his line of sight behind the barrels, neutralize the threat, and clear the paper — without hitting the hostage.',
     parLines: [
-      'STOP THE THREAT — down the ranchero (he shoots back!)',
+      'STOP THE THREAT — down the gunman (he shoots back!)',
       '3 paper targets — 2 rounds each',
       '1 steel popper — must fall',
       'Hostage no-shoot present — do NOT hit (−10)',
