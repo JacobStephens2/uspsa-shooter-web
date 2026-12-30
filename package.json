@@ -2,7 +2,7 @@
   "name": "uspsa-shooter-web",
   "version": "1.0.0",
   "private": true,
-  "description": "A 3D USPSA match shooter game built with Three.js and the Web Audio API.",
+  "description": "A 3D practical-shooting match game built with Three.js and the Web Audio API.",
   "type": "module",
   "scripts": {
     "dev": "vite",

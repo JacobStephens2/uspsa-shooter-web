@@ -278,7 +278,7 @@ export class Game {
     this.sfx.stageFail();
     this.menu.showFailed({
       stageName: this.stage.name,
-      reason: 'You were neutralized by the ranchero.',
+      reason: 'You were neutralized by the gunman.',
       onRetry: () => this._beginStage(this.stageIndex),
       onQuit: () => this._quitToTitle(),
     });
@@ -483,7 +483,7 @@ export class Game {
     this.hud.setStageInfo(this.stage.name, this.stage.remaining, this.stage.totalTargets);
     if (this.stage.hasThreat) {
       this.hud.setHealth(this.player.health, this.player.maxHealth);
-      this.hud.setThreat(!!(this.stage.ranchero && this.stage.ranchero.alive));
+      this.hud.setThreat(!!(this.stage.gunman && this.stage.gunman.alive));
     }
 
     // --- win / lose ---
@@ -536,11 +536,11 @@ const STAGE_META = [
   },
   {
     number: 2,
-    name: 'The Ranchero',
+    name: 'The Holdout',
     description:
-      'A hostile ranchero is holed up downrange and he is armed. Break his line of sight behind the barrels, neutralize the threat, and clear the paper — without hitting the hostage.',
+      'A gunman is holed up downrange. Break his line of sight behind the barrels, neutralize the threat, and clear the paper — without hitting the hostage.',
     parLines: [
-      'STOP THE THREAT — down the ranchero (he shoots back!)',
+      'STOP THE THREAT — down the gunman (he shoots back!)',
       '3 paper targets — 2 rounds each',
       '1 steel popper — must fall',
       'Hostage no-shoot present — do NOT hit (−10)',

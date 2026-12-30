@@ -1,6 +1,6 @@
-// src/game/entities/Ranchero.js
+// src/game/entities/Gunman.js
 //
-// The stage-2 hostile "ranchero" (armed rancher) for "Practical Range".
+// The stage-2 gunman for "Practical Range".
 //
 // A low-poly humanoid (~1.8m) built entirely from boxes and cylinders: boots,
 // jeans, a colorful serape/poncho torso, a wide sombrero, and a stubby revolver
@@ -62,7 +62,7 @@ const _playerAim = new THREE.Vector3();
 const _flatToPlayer = new THREE.Vector3();
 const _tmpVec = new THREE.Vector3();
 
-export class Ranchero {
+export class Gunman {
   /**
    * @param {Object} ctx
    * @param {{x:number,y:number,z:number}} ctx.position feet position on ground.
@@ -123,7 +123,7 @@ export class Ranchero {
 
     // --- Root group, positioned at the feet on the ground. ------------------
     this.root = new THREE.Group();
-    this.root.name = 'Ranchero';
+    this.root.name = 'Gunman';
     this.root.position.set(position.x, position.y, position.z);
     this.root.rotation.y = rotationY;
     this._targetYaw = rotationY;
@@ -460,7 +460,7 @@ export class Ranchero {
   // Life / hit handling
   // ---------------------------------------------------------------------------
 
-  /** @returns {boolean} true while the ranchero still has health. */
+  /** @returns {boolean} true while the gunman still has health. */
   get alive() {
     return this.health > 0;
   }
@@ -631,7 +631,7 @@ export class Ranchero {
   /** Begin the post-shot cooldown with a little per-cycle jitter. */
   _beginCooldown() {
     this._enterPhase(PHASE_COOLDOWN);
-    // +-0.2s jitter so a group of rancheros doesn't fire in lockstep.
+    // +-0.2s jitter so a group of gunmen doesn't fire in lockstep.
     this._cooldownTarget = this._cooldownBase + (Math.random() * 0.4 - 0.2);
   }
 

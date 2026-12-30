@@ -30,7 +30,7 @@ export class Stage {
     this.papers = []; // shoot cardboard
     this.noShoots = []; // no-shoot cardboard
     this.steels = [];
-    this.ranchero = null;
+    this.gunman = null;
 
     this.shootables = []; // collider meshes (targets/steel/enemy)
     this.solids = []; // shot-blocking meshes (walls/berms/barrels)
@@ -58,10 +58,10 @@ export class Stage {
     this._raycastTargets = null;
   }
 
-  _setRanchero(r) {
+  _setGunman(r) {
     this.root.add(r.root);
     for (const c of r.colliders) this.shootables.push(c);
-    this.ranchero = r;
+    this.gunman = r;
     this.hasThreat = true;
     this._raycastTargets = null;
   }
@@ -89,14 +89,14 @@ export class Stage {
 
   /* --- progress ------------------------------------------------------- */
   get totalTargets() {
-    return this.papers.length + this.steels.length + (this.ranchero ? 1 : 0);
+    return this.papers.length + this.steels.length + (this.gunman ? 1 : 0);
   }
 
   get remaining() {
     let n = 0;
     for (const p of this.papers) if (p.hitCount < 2) n++;
     for (const s of this.steels) if (s.standing) n++;
-    if (this.ranchero && this.ranchero.alive) n++;
+    if (this.gunman && this.gunman.alive) n++;
     return n;
   }
 
@@ -109,7 +109,7 @@ export class Stage {
     for (const p of this.papers) p.update?.(dt);
     for (const s of this.noShoots) s.update?.(dt);
     for (const s of this.steels) s.update?.(dt);
-    if (this.ranchero) this.ranchero.update(dt);
+    if (this.gunman) this.gunman.update(dt);
   }
 
   /**
@@ -136,7 +136,7 @@ export class Stage {
     for (const s of this.steels) if (s.standing) misses += 1;
 
     const passed = this.allNeutralized();
-    if (this.ranchero && this.ranchero.alive) procedurals += 5; // failure to stop the threat
+    if (this.gunman && this.gunman.alive) procedurals += 5; // failure to stop the threat
 
     return new StageScore().finalize({
       alpha,

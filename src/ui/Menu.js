@@ -373,7 +373,7 @@ export class Menu {
 
     const sub = document.createElement('div');
     sub.className = 'menu-subtitle';
-    sub.textContent = 'USPSA Match Simulator';
+    sub.textContent = 'Two-Stage Shooting Match';
 
     const start = this._button('Start Match', true);
     start.classList.add('menu-cta');
