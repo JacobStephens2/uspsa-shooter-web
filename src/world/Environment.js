@@ -310,8 +310,8 @@ export class Environment {
 
   /**
    * Build a downrange shooting bay: low earth berms / side walls framing the
-   * area, a tall back berm behind the targets (downrange, -z), wooden
-   * fault-line markers at the front, and scattered range props. Optionally
+   * area, a tall back berm behind the targets (downrange, -z), a marked
+   * boundary around the walkable area, and scattered range props. Optionally
    * places cover (barrels / low walls) inside the walkable area.
    *
    * The bay is centered on x = 0. The player-walkable box sits near the front
@@ -400,26 +400,24 @@ export class Environment {
       maxZ: backCenterZ + backThickness / 2,
     });
 
-    // --- Wooden fault-line markers at the front of the bay. -----------------
-    // Two low planks laid on the ground marking the forward fault line the
-    // player may not cross. Purely visual (they do not block shots/movement),
-    // so they are added to the group but not to blockers/aabbs.
-    this._buildFaultLine(group, woodMat, halfW, FRONT_Z);
-
     // --- Scattered range props (visual dressing, non-blocking). ------------
     this._scatterProps(group, halfW, FRONT_Z, BACK_Z);
 
     // --- Walkable bounds (player collision box). ---------------------------
-    // Keep the player inside the interior width and between the fault line and
-    // a rear limit just behind the start position.
+    // Keep the player inside the interior width, from a forward limit downrange
+    // to just behind the start position.
     const bounds = {
       minX: -halfW + 0.4,
       maxX: halfW - 0.4,
       minZ: FRONT_Z - depth * 0.35, // don't let them wander too far downrange
-      maxZ: FRONT_Z + 0.2, // stay behind the fault line (front)
+      maxZ: FRONT_Z + 0.2, // just behind the start position
     };
     // Clamp the walkable rear so the player start box (z ~ +0.5..+3) fits.
     bounds.minZ = Math.min(bounds.minZ, 0.5);
+
+    // Show the player where those limits are. Purely visual: the bounds stop
+    // the player, and shots pass over or through.
+    this._buildBoundary(group, woodMat, bounds);
 
     // --- Optional cover props inside the walkable area. --------------------
     if (cover) {
@@ -481,23 +479,55 @@ export class Environment {
   }
 
   /**
-   * Lay two wooden fault-line planks on the ground at the front of the bay.
-   * Visual only (non-blocking). They flank the center so the player reads the
-   * forward line they must stay behind.
+   * Mark the edge of the walkable area: painted fault-line boards on the ground
+   * all the way round, with a waist-high rope fence along the downrange and rear
+   * edges. Visual only (non-blocking), and too low to hide a target. The fence
+   * stands just past the spot where the player stops, so it is still in view
+   * when it holds them back.
    * @param {THREE.Group} group
    * @param {THREE.Material} woodMat
-   * @param {number} halfW
-   * @param {number} frontZ
+   * @param {{minX:number,maxX:number,minZ:number,maxZ:number}} bounds
    */
-  _buildFaultLine(group, woodMat, halfW, frontZ) {
-    const plankLen = halfW * 0.85;
-    const geo = new THREE.BoxGeometry(plankLen, 0.05, 0.14);
-    for (const sx of [-1, 1]) {
-      const plank = new THREE.Mesh(geo, woodMat);
-      plank.position.set(sx * (halfW - plankLen / 2 - 0.2), 0.025, frontZ);
-      plank.castShadow = true;
-      plank.receiveShadow = true;
-      group.add(plank);
+  _buildBoundary(group, woodMat, bounds) {
+    const reach = 0.9; // from the stopping point to the fence
+    const { minX, maxX } = bounds;
+    const minZ = bounds.minZ - reach;
+    const maxZ = bounds.maxZ + reach;
+    const width = maxX - minX;
+    const length = maxZ - minZ;
+    const midX = (minX + maxX) / 2;
+    const midZ = (minZ + maxZ) / 2;
+    const add = (geo, mat, x, y, z) => {
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    };
+
+    const boardMat = new THREE.MeshStandardMaterial({ color: 0xc8452b, roughness: 0.85, metalness: 0 });
+    const boardW = 0.14;
+    const across = new THREE.BoxGeometry(width + boardW, 0.06, boardW);
+    const along = new THREE.BoxGeometry(boardW, 0.06, length - boardW);
+    for (const z of [minZ, maxZ]) add(across, boardMat, midX, 0.03, z);
+    for (const x of [minX, maxX]) add(along, boardMat, x, 0.03, midZ);
+
+    const ropeMat = new THREE.MeshStandardMaterial({ color: 0xf2c53d, roughness: 0.8, metalness: 0 });
+    const spans = Math.round(width / 1.9);
+    const span = width / spans;
+    const stakeH = 0.98;
+    const stake = new THREE.BoxGeometry(0.07, stakeH, 0.07);
+    const sag = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(-span / 2, 0, 0),
+      new THREE.Vector3(0, -0.12, 0),
+      new THREE.Vector3(span / 2, 0, 0)
+    );
+    const rope = new THREE.TubeGeometry(sag, 10, 0.013, 6);
+    for (const z of [minZ, maxZ]) {
+      for (let i = 0; i <= spans; i++) add(stake, woodMat, minX + i * span, stakeH / 2, z);
+      for (let i = 0; i < spans; i++) {
+        for (const y of [0.5, 0.92]) add(rope, ropeMat, minX + (i + 0.5) * span, y, z);
+      }
     }
   }
 
