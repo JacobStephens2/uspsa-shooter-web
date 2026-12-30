@@ -3,7 +3,7 @@
 // The stage-2 gunman for "Practical Range".
 //
 // A low-poly humanoid (~1.8m) built entirely from boxes and cylinders: boots,
-// jeans, a colorful serape/poncho torso, a wide sombrero, and a stubby revolver
+// jeans, a dark jacket with the collar up, a ball cap, and a stubby revolver
 // held in the right hand. He faces the player, telegraphs a shot by raising the
 // gun, then fires -- putting a tracer and (on an accuracy roll) damage on the
 // player. Breaking line-of-sight during the telegraph makes the shot miss, so
@@ -166,19 +166,19 @@ export class Gunman {
       roughness: 0.8,
       metalness: 0.05,
     });
-    this._mat.serape = new THREE.MeshStandardMaterial({
-      map: this._makeSerapeTexture(),
-      roughness: 0.9,
-      metalness: 0.0,
-    });
-    this._mat.hat = new THREE.MeshStandardMaterial({
-      color: 0xc9a24b,
-      roughness: 0.85,
-      metalness: 0.0,
-    });
-    this._mat.hatBand = new THREE.MeshStandardMaterial({
-      color: 0x6b3a1f,
+    this._mat.jacket = new THREE.MeshStandardMaterial({
+      color: 0x2b3338,
       roughness: 0.8,
+      metalness: 0.0,
+    });
+    this._mat.shirt = new THREE.MeshStandardMaterial({
+      color: 0x8a8f8c,
+      roughness: 0.95,
+      metalness: 0.0,
+    });
+    this._mat.cap = new THREE.MeshStandardMaterial({
+      color: 0x26334a,
+      roughness: 0.85,
       metalness: 0.0,
     });
     this._mat.steel = new THREE.MeshStandardMaterial({
@@ -194,63 +194,8 @@ export class Gunman {
   }
 
   /**
-   * Procedural serape (poncho) texture: a woven blanket of warm horizontal
-   * stripes in reds/oranges/creams, painted to a CanvasTexture. Wraps around
-   * the torso for a colorful low-poly look.
-   * @returns {THREE.CanvasTexture}
-   */
-  _makeSerapeTexture() {
-    const w = 64;
-    const h = 128;
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-
-    // Warm serape palette (bottom-to-top stripe cycle).
-    const stripes = [
-      '#a83232',
-      '#d9662b',
-      '#e8c15a',
-      '#e8ddc0',
-      '#8a3b2e',
-      '#c74f2c',
-      '#5e6b4a',
-    ];
-
-    ctx.fillStyle = '#a83232';
-    ctx.fillRect(0, 0, w, h);
-
-    // Horizontal woven stripes of varying height.
-    let y = 0;
-    let i = 0;
-    while (y < h) {
-      const band = 6 + ((i * 7) % 11); // pseudo-varied band heights
-      ctx.fillStyle = stripes[i % stripes.length];
-      ctx.fillRect(0, y, w, band);
-      // Fine vertical weave threads for texture.
-      ctx.globalAlpha = 0.12;
-      ctx.fillStyle = i % 2 ? '#000000' : '#ffffff';
-      for (let x = 0; x < w; x += 3) {
-        ctx.fillRect(x, y, 1, band);
-      }
-      ctx.globalAlpha = 1;
-      y += band;
-      i++;
-    }
-
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.anisotropy = 4;
-    tex.needsUpdate = true;
-    return tex;
-  }
-
-  /**
    * Assemble the humanoid from primitive meshes. The rig is intentionally simple:
-   *   - legs/boots and torso/serape/head are static within the body group;
+   *   - legs/boots and torso/jacket/head are static within the body group;
    *   - the RIGHT arm lives in a shoulder pivot group (`_gunArm`) that rotates to
    *     raise the revolver during the telegraph/fire;
    *   - the revolver's muzzle is an empty Object3D (`_muzzle`) whose world
@@ -286,11 +231,11 @@ export class Gunman {
     }
 
     // ---- Torso (separate mesh, zone 'torso') ------------------------------
-    // A slightly tapered box for the chest, wrapped in the serape texture.
+    // A slightly tapered box for the chest, in the jacket.
     const torsoH = 0.62;
     const torsoY = hipY + torsoH / 2;
     const torsoGeo = new THREE.BoxGeometry(0.42, torsoH, 0.26);
-    const torso = new THREE.Mesh(torsoGeo, this._mat.serape);
+    const torso = new THREE.Mesh(torsoGeo, this._mat.jacket);
     torso.position.set(0, torsoY, 0);
     torso.castShadow = true;
     torso.receiveShadow = true;
@@ -299,14 +244,31 @@ export class Gunman {
     this._body.add(torso);
     this._torsoMesh = torso;
 
-    // Serape drape: a wider, thinner skirt of poncho hanging over the belt line.
-    const drape = new THREE.Mesh(
-      new THREE.BoxGeometry(0.5, 0.28, 0.34),
-      this._mat.serape
+    // Open jacket front showing a strip of shirt.
+    const shirt = new THREE.Mesh(
+      new THREE.BoxGeometry(0.1, torsoH - 0.08, 0.01),
+      this._mat.shirt
     );
-    drape.position.set(0, hipY + 0.02, 0);
-    drape.castShadow = true;
-    this._body.add(drape);
+    shirt.position.set(0, torsoY, 0.133);
+    this._body.add(shirt);
+
+    // Jacket hem over the belt line.
+    const hem = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 0.1, 0.29),
+      this._mat.jacket
+    );
+    hem.position.set(0, hipY + 0.02, 0);
+    hem.castShadow = true;
+    this._body.add(hem);
+
+    // Turned-up collar.
+    const collar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12, 0.1, 0.09, 10, 1, true, Math.PI * 0.2, Math.PI * 1.6),
+      this._mat.jacket
+    );
+    collar.material.side = THREE.DoubleSide;
+    collar.position.set(0, torsoY + torsoH / 2 + 0.04, 0);
+    this._body.add(collar);
 
     // ---- Neck + head (separate mesh, zone 'head') -------------------------
     const neck = new THREE.Mesh(
@@ -332,45 +294,28 @@ export class Gunman {
     this._headMesh = head;
     this._headY = headY;
 
-    // Simple moustache slab under the nose for character.
-    const stache = new THREE.Mesh(
-      new THREE.BoxGeometry(0.11, 0.025, 0.04),
-      new THREE.MeshStandardMaterial({
-        color: 0x2a1c12,
-        roughness: 0.9,
-        metalness: 0,
-      })
-    );
-    stache.position.set(0, headY - 0.03, headR * 0.95);
-    this._body.add(stache);
-
-    // ---- Sombrero (wide brim + tall crown) --------------------------------
-    const hat = new THREE.Group();
-    hat.position.set(0, headY + headR * 0.9, 0);
-    const brim = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.34, 0.34, 0.02, 20),
-      this._mat.hat
-    );
-    brim.castShadow = true;
-    hat.add(brim);
+    // ---- Ball cap (rounded crown + bill) ----------------------------------
+    const cap = new THREE.Group();
+    cap.position.set(0, headY + 0.035, 0);
     const crown = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.13, 0.16, 0.2, 16),
-      this._mat.hat
+      new THREE.SphereGeometry(headR * 1.08, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+      this._mat.cap
     );
-    crown.position.set(0, 0.1, 0);
     crown.castShadow = true;
-    hat.add(crown);
-    const band = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.165, 0.165, 0.04, 16),
-      this._mat.hatBand
+    cap.add(crown);
+    const bill = new THREE.Mesh(
+      new THREE.BoxGeometry(0.17, 0.015, 0.13),
+      this._mat.cap
     );
-    band.position.set(0, 0.02, 0);
-    hat.add(band);
-    this._body.add(hat);
+    bill.position.set(0, 0.012, headR * 1.08 + 0.045);
+    bill.rotation.x = 0.12;
+    bill.castShadow = true;
+    cap.add(bill);
+    this._body.add(cap);
 
     // ---- Left arm (static, hangs at side) ---------------------------------
     const armGeo = new THREE.CylinderGeometry(0.055, 0.05, 0.5, 7);
-    const leftArm = new THREE.Mesh(armGeo, this._mat.serape);
+    const leftArm = new THREE.Mesh(armGeo, this._mat.jacket);
     leftArm.position.set(-0.27, torsoY + 0.05, 0);
     leftArm.rotation.z = 0.12;
     leftArm.castShadow = true;
@@ -393,7 +338,7 @@ export class Gunman {
     this._body.add(this._gunArm);
 
     // Upper+fore arm as one cylinder extending along local -y from the shoulder.
-    const gunArmMesh = new THREE.Mesh(armGeo, this._mat.serape);
+    const gunArmMesh = new THREE.Mesh(armGeo, this._mat.jacket);
     gunArmMesh.position.set(0, -0.25, 0);
     gunArmMesh.castShadow = true;
     gunArmMesh.userData.entity = this;
@@ -757,8 +702,8 @@ export class Gunman {
     // the body reads as crumpling rather than a rigid board.
     this._body.rotation.x = -angle;
     this._body.rotation.z = this._fallDir * angle * 0.25;
-    // Lower the body a touch as it goes over so it visually meets the ground.
-    this._body.position.y = -0.15 * eased;
+    // Lift by half the torso's depth so he comes to rest on the ground, not in it.
+    this._body.position.y = 0.14 * eased;
 
     // Also flop the gun arm loose during the fall.
     this._gunArm.rotation.x = THREE.MathUtils.lerp(
