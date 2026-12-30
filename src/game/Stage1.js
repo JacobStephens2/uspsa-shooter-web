@@ -16,7 +16,7 @@ export class Stage1 extends Stage {
     this.description =
       'A standard freestyle array. Engage every cardboard target with two rounds and drop all three steel poppers. Mind the white no-shoots.';
     this.parLines = [
-      '5 paper targets — 2 rounds each (best 2 hits scored)',
+      '5 paper targets — 2 rounds each; they turn green when done',
       '3 steel poppers — must fall',
       '2 white no-shoots — do NOT hit (−10 each)',
       'Timer starts on the beep; press [F] when finished',

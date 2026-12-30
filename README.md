@@ -54,6 +54,17 @@ npm run preview  # serve the production build locally
 
 Requires a modern browser with **WebGL2** and the **Web Audio API**.
 
+## Leaderboard
+
+`public/api/scores.php` keeps the scores in a SQLite file, `/var/lib/practical-range/scores.sqlite`, or
+wherever `RANGE_SCORES_DB` points. The server works out each hit factor from the stage results and refuses
+results the course can't produce. Without PHP the game still plays; the leaderboard says it is unavailable.
+
+```bash
+npm run build
+RANGE_SCORES_DB=/tmp/scores.sqlite php -S localhost:8080 -t dist   # the game with a working leaderboard
+```
+
 ## Architecture
 
 ```
@@ -68,6 +79,7 @@ src/
     Fx.js              pooled tracers, muzzle flashes, impact puffs
     Input.js           keyboard + mouse + pointer-lock
     Scoring.js         USPSA hit-factor scoring + classification
+    Leaderboard.js     client for the leaderboard
     Stage.js           base course-of-fire (neutralization, raycast lists, scoring)
     Stage1.js / Stage2.js   the two courses of fire
     entities/

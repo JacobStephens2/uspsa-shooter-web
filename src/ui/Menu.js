@@ -15,6 +15,23 @@
   invoke the callbacks handed to each show*() method; the game wires the rest.
 */
 
+// The player's initials are remembered between visits where storage is allowed.
+const INITIALS_KEY = 'practical-range.initials';
+function loadInitials() {
+  try {
+    return localStorage.getItem(INITIALS_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+function saveInitials(name) {
+  try {
+    localStorage.setItem(INITIALS_KEY, name);
+  } catch {
+    // Private browsing: they type them again next time.
+  }
+}
+
 export class Menu {
   /**
    * @param {HTMLElement} rootEl the #menu-root container
@@ -56,11 +73,13 @@ export class Menu {
    * Title screen.
    * @param {Object} o
    * @param {Function} o.onStart  START MATCH clicked
+   * @param {Function} o.onLeaderboard LEADERBOARD clicked
    * @param {Function} [o.onHowTo] optional secondary "How To" button
    */
-  showTitle({ onStart, onHowTo } = {}) {
+  showTitle({ onStart, onLeaderboard, onHowTo } = {}) {
     this._show('title');
     this._wire(this._els.startBtn, onStart);
+    this._wire(this._els.leaderboardBtn, onLeaderboard);
 
     // The optional How-To button only appears when a handler is supplied.
     if (this._els.howToBtn) {
@@ -197,9 +216,10 @@ export class Menu {
    * @param {Array} o.stages  [{ stageNumber, stageName, hitFactor, points, time }]
    * @param {number} o.totalPoints
    * @param {string} o.grade  classification letter (GM/M/A/B/C/D/U)
+   * @param {(name:string)=>Promise} [o.onPost] posts the score; omit to hide the form
    * @param {Function} o.onReplay
    */
-  showMatchResults({ stages, totalPoints, grade, onReplay } = {}) {
+  showMatchResults({ stages, totalPoints, grade, onPost, onReplay } = {}) {
     this._show('matchResults');
     this._els.mrGrade.textContent = grade || 'U';
     this._els.mrTotal.textContent = this._int(totalPoints);
@@ -219,7 +239,66 @@ export class Menu {
     }
     this._els.mrEmpty.classList.toggle('hidden', rows.length > 0);
 
+    const { postForm, postName, postBtn, postStatus } = this._els;
+    postForm.classList.toggle('hidden', !onPost);
+    postName.value = loadInitials();
+    postBtn.disabled = false;
+    postStatus.textContent = '';
+    postForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const name = postName.value.toUpperCase();
+      if (!/^[A-Z]{3}$/.test(name)) {
+        postStatus.textContent = 'Enter three letters.';
+        postName.focus();
+        return;
+      }
+      postBtn.disabled = true;
+      postStatus.textContent = 'Posting…';
+      try {
+        await onPost(name);
+        saveInitials(name);
+      } catch (err) {
+        postStatus.textContent = err.message;
+        postBtn.disabled = false;
+      }
+    };
+
     this._wire(this._els.replayBtn, onReplay);
+  }
+
+  /** Leaderboard screen, shown empty until setLeaderboard() fills it. */
+  showLeaderboard({ onBack } = {}) {
+    this._show('leaderboard');
+    this._els.lbTable.classList.add('hidden');
+    this._els.lbStatus.textContent = 'Loading…';
+    this._wire(this._els.lbBackBtn, onBack);
+  }
+
+  /**
+   * @param {Object} o
+   * @param {Array} [o.scores]  [{ id, name, grade, hitFactor, time }], best first
+   * @param {number} [o.total]  how many scores have been posted
+   * @param {number} [o.id]     the score the player just posted, to highlight
+   * @param {number} [o.rank]   and where it placed
+   * @param {string} [o.error]  shown instead of the scores
+   */
+  setLeaderboard({ scores = [], total, id, rank, error } = {}) {
+    const { lbTable, lbBody, lbStatus } = this._els;
+    lbBody.textContent = '';
+    scores.forEach((score, i) => {
+      const tr = document.createElement('tr');
+      if (score.id === id) tr.className = 'is-you';
+      tr.appendChild(this._cell(String(i + 1), 'mr-cell mr-cell--num'));
+      tr.appendChild(this._cell(score.name, 'mr-cell mr-cell--name'));
+      tr.appendChild(this._cell(score.grade, 'mr-cell'));
+      tr.appendChild(this._cell(this._hf(score.hitFactor), 'mr-cell mr-cell--hf'));
+      tr.appendChild(this._cell(`${this._time(score.time)}s`, 'mr-cell mr-cell--num'));
+      lbBody.appendChild(tr);
+    });
+    lbTable.classList.toggle('hidden', scores.length === 0);
+    if (error) lbStatus.textContent = error;
+    else if (rank) lbStatus.textContent = `You placed ${rank} of ${total}.`;
+    else lbStatus.textContent = scores.length ? '' : 'No scores yet. Finish a match to post the first.';
   }
 
   /**
@@ -333,6 +412,7 @@ export class Menu {
     this._screens.stageResults = this._buildStageResults();
     this._screens.failed = this._buildFailed();
     this._screens.matchResults = this._buildMatchResults();
+    this._screens.leaderboard = this._buildLeaderboard();
     this._screens.pause = this._buildPause();
 
     for (const key in this._screens) {
@@ -385,7 +465,10 @@ export class Menu {
 
     const ctaRow = document.createElement('div');
     ctaRow.className = 'menu-cta-row';
+    const leaderboard = this._button('Leaderboard');
+    this._els.leaderboardBtn = leaderboard;
     ctaRow.appendChild(start);
+    ctaRow.appendChild(leaderboard);
     ctaRow.appendChild(howTo);
 
     // Controls blurb.
@@ -717,6 +800,29 @@ export class Menu {
     total.appendChild(totalLabel);
     total.appendChild(totalVal);
 
+    // Leaderboard entry.
+    const post = document.createElement('form');
+    post.className = 'menu-post';
+    const postLabel = document.createElement('label');
+    postLabel.className = 'menu-setting-label';
+    postLabel.textContent = 'Your initials';
+    const postName = document.createElement('input');
+    postName.id = 'post-initials';
+    postName.className = 'menu-initials';
+    postName.maxLength = 3;
+    postName.autocomplete = 'off';
+    postName.spellcheck = false;
+    postName.setAttribute('aria-describedby', 'post-status');
+    postLabel.htmlFor = postName.id;
+    const postBtn = this._button('Post Score');
+    postBtn.type = 'submit';
+    const postStatus = document.createElement('div');
+    postStatus.id = 'post-status';
+    postStatus.className = 'menu-post-status';
+    postStatus.setAttribute('role', 'status');
+    post.append(postLabel, postName, postBtn, postStatus);
+    Object.assign(this._els, { postForm: post, postName, postBtn, postStatus });
+
     const replay = this._button('Play Again', true);
     replay.classList.add('menu-cta');
     this._els.replayBtn = replay;
@@ -727,7 +833,43 @@ export class Menu {
     panel.appendChild(table);
     panel.appendChild(empty);
     panel.appendChild(total);
+    panel.appendChild(post);
     panel.appendChild(replay);
+    s.appendChild(panel);
+    return s;
+  }
+
+  // --- Leaderboard -------------------------------------------------------
+  _buildLeaderboard() {
+    const s = this._screen('leaderboard');
+    const panel = this._panel('menu-panel--match');
+
+    const eyebrow = document.createElement('div');
+    eyebrow.className = 'menu-eyebrow';
+    eyebrow.textContent = 'Best Matches';
+
+    const title = document.createElement('h2');
+    title.className = 'menu-heading';
+    title.textContent = 'LEADERBOARD';
+
+    const status = document.createElement('div');
+    status.className = 'menu-board-status';
+    status.setAttribute('role', 'status');
+
+    const table = document.createElement('table');
+    table.className = 'menu-table';
+    const htr = table.createTHead().insertRow();
+    for (const h of ['#', 'Name', 'Class', 'Hit Factor', 'Time']) {
+      const th = document.createElement('th');
+      th.textContent = h;
+      htr.appendChild(th);
+    }
+
+    const back = this._button('Main Menu', true);
+    back.classList.add('menu-cta');
+
+    Object.assign(this._els, { lbStatus: status, lbTable: table, lbBody: table.createTBody(), lbBackBtn: back });
+    panel.append(eyebrow, title, status, table, back);
     s.appendChild(panel);
     return s;
   }
@@ -941,7 +1083,7 @@ export class Menu {
     }
     #menu-root .menu-controls-grid {
       display: grid;
-      grid-template-columns: repeat(3, auto);
+      grid-template-columns: repeat(4, auto);
       gap: 0.55rem 1.4rem;
       justify-content: center;
       align-items: center;
@@ -1209,6 +1351,29 @@ export class Menu {
       font-weight: 700;
       color: var(--range-amber-bright);
     }
+
+    /* Leaderboard --------------------------------------------------------- */
+    #menu-root .menu-post {
+      margin-top: 1.4rem;
+      display: flex; flex-wrap: wrap; gap: 0.8rem;
+      justify-content: center; align-items: center;
+    }
+    #menu-root .menu-initials {
+      width: 5.2em;
+      padding: 0.45em 0.3em;
+      font: 700 1.3rem var(--font-mono);
+      letter-spacing: 0.24em;
+      text-align: center;
+      text-transform: uppercase;
+      color: var(--range-amber-bright);
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--range-line);
+      border-radius: 4px;
+    }
+    #menu-root .menu-initials:focus-visible { outline: 2px solid var(--range-amber); outline-offset: 2px; }
+    #menu-root .menu-post-status { flex-basis: 100%; min-height: 1.3em; font-size: 0.85rem; color: var(--range-text); }
+    #menu-root .menu-board-status { margin-top: 0.9rem; min-height: 1.4em; color: var(--range-text); }
+    #menu-root .menu-table tr.is-you td { background: rgba(224, 176, 64, 0.16); }
 
     /* Fail-specific ------------------------------------------------------- */
     #menu-root .menu-fail-stage {
