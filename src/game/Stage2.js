@@ -25,7 +25,7 @@ export class Stage2 extends Stage {
       'A gunman is holed up downrange. Break his line of sight behind the barrels, neutralize the threat, and clear the paper — without hitting the hostage.';
     this.parLines = [
       'STOP THE THREAT — down the gunman (he shoots back!)',
-      '3 paper targets — 2 rounds each',
+      '3 paper targets — 2 rounds each; they turn green when done',
       '1 steel popper — must fall',
       'Hostage no-shoot present — do NOT hit (−10)',
       'Hold [Ctrl] to CROUCH behind the barrels — it breaks his line of sight',

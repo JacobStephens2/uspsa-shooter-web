@@ -7,6 +7,7 @@ import { Fx } from './Fx.js';
 import { Stage1 } from './Stage1.js';
 import { Stage2 } from './Stage2.js';
 import { classify } from './Scoring.js';
+import { fetchBoard, postMatch } from './Leaderboard.js';
 
 import { Environment } from '../world/Environment.js';
 import { AudioEngine } from '../audio/AudioEngine.js';
@@ -165,7 +166,24 @@ export class Game {
   showTitle() {
     this.state = 'title';
     this.hud.hide();
-    this.menu.showTitle({ onStart: () => this._onStart() });
+    this.menu.showTitle({
+      onStart: () => this._onStart(),
+      onLeaderboard: () => this._showLeaderboard(fetchBoard()),
+    });
+  }
+
+  /** @param {Promise<Object>} loading a board from Leaderboard.js */
+  _showLeaderboard(loading) {
+    this.state = 'leaderboard';
+    this.menu.showLeaderboard({ onBack: () => this._quitToTitle() });
+    loading.then(
+      (board) =>
+        this.menu.setLeaderboard({
+          ...board,
+          scores: board.scores.map((s) => ({ ...s, grade: classify(s.hitFactor) })),
+        }),
+      (err) => this.menu.setLeaderboard({ error: err.message })
+    );
   }
 
   _onStart() {
@@ -310,6 +328,14 @@ export class Game {
       stages,
       totalPoints,
       grade,
+      // Resolves once the score is posted; a rejection is shown beside the form.
+      onPost:
+        avgHf > 0
+          ? async (name) => {
+              const board = await postMatch(name, this.matchScores.map((s) => s.score.summary));
+              this._showLeaderboard(Promise.resolve(board));
+            }
+          : null,
       onReplay: () => this._quitToTitle(),
     });
   }
@@ -536,7 +562,7 @@ const STAGE_META = [
     description:
       'A standard freestyle array. Engage every cardboard target with two rounds and drop all three steel poppers. Mind the white no-shoots.',
     parLines: [
-      '5 paper targets — 2 rounds each (best 2 hits scored)',
+      '5 paper targets — 2 rounds each; they turn green when done',
       '3 steel poppers — must fall',
       '2 white no-shoots — do NOT hit (−10 each)',
       'Timer starts on the beep; press [F] when finished',
@@ -549,7 +575,7 @@ const STAGE_META = [
       'A gunman is holed up downrange. Break his line of sight behind the barrels, neutralize the threat, and clear the paper — without hitting the hostage.',
     parLines: [
       'STOP THE THREAT — down the gunman (he shoots back!)',
-      '3 paper targets — 2 rounds each',
+      '3 paper targets — 2 rounds each; they turn green when done',
       '1 steel popper — must fall',
       'Hostage no-shoot present — do NOT hit (−10)',
       'Hold [Ctrl] to CROUCH behind the barrels — it breaks his line of sight',

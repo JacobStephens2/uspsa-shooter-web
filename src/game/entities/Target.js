@@ -51,6 +51,7 @@ const C_BOTTOM = -0.235; // bottom of the C body region
 // --- Scoring point values -----------------------------------------------------
 const POINTS = { A: 5, C: 3, D: 1 };
 const NOSHOOT_POINTS = -10;
+const HITS_NEEDED = 2; // best-two scoring
 
 // Shared throwaway vector to avoid per-hit allocation in worldToLocal path.
 const _localPoint = new THREE.Vector3();
@@ -393,6 +394,7 @@ export class Target {
       zone = this._zoneForLocal(lx, ly);
       points = POINTS[zone];
       this._hits.push({ zone, points });
+      if (this._hits.length === HITS_NEEDED) this._markDone();
     }
 
     // Persistent bullet-hole decal + brief flash at the local hit location.
@@ -405,6 +407,26 @@ export class Target {
       points,
       noShoot: this.noShoot,
     };
+  }
+
+  /**
+   * Turn the card green with a big check mark once it has its scoring hits.
+   * The printed zones stay visible, since a later shot can still improve the score.
+   */
+  _markDone() {
+    const ctx = this._cardTexture.image.getContext('2d');
+    ctx.fillStyle = 'rgba(26, 138, 62, 0.72)';
+    ctx.fillRect(0, 0, TEX_W, TEX_H);
+    ctx.strokeStyle = '#f4fff6';
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = TEX_W * 0.1;
+    ctx.beginPath();
+    ctx.moveTo(TEX_W * 0.24, TEX_H * 0.54);
+    ctx.lineTo(TEX_W * 0.43, TEX_H * 0.66);
+    ctx.lineTo(TEX_W * 0.77, TEX_H * 0.36);
+    ctx.stroke();
+    this._cardTexture.needsUpdate = true;
   }
 
   /**
@@ -506,7 +528,7 @@ export class Target {
     const best = this._hits
       .slice()
       .sort((a, b) => b.points - a.points)
-      .slice(0, 2);
+      .slice(0, HITS_NEEDED);
 
     for (const h of best) counts[h.zone]++;
     return counts;
