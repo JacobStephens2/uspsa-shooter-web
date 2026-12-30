@@ -30,7 +30,7 @@ Stages are scored USPSA-style (minor power factor):
 | Sprint | `Shift` |
 | Crouch (break line of sight behind cover) | `Ctrl` / `C` |
 | Look / Aim | Mouse |
-| Fire | Left click |
+| Fire (semi-auto) | Left click, one shot each |
 | Reload | `R` |
 | Finish stage | `F` (or `Enter`) |
 | Pause | `Esc` |

@@ -13,7 +13,6 @@ export class Input {
     this._keys = new Set();
     this._mouseDX = 0;
     this._mouseDY = 0;
-    this._firing = false;
     this._listeners = new Map();
     this.enabled = true;
 
@@ -66,7 +65,6 @@ export class Input {
 
   _onLockChange() {
     const locked = this.isLocked;
-    if (!locked) this._firing = false;
     this._emit('lockchange', locked);
   }
 
@@ -91,7 +89,6 @@ export class Input {
 
   clearKeys() {
     this._keys.clear();
-    this._firing = false;
   }
 
   /* --- mouse ----------------------------------------------------------- */
@@ -104,22 +101,12 @@ export class Input {
   _onMouseDown(e) {
     if (!this.enabled) return;
     if (e.button === 0) {
-      if (this.isLocked) {
-        this._firing = true;
-        this._emit('firedown');
-      }
+      if (this.isLocked) this._emit('firedown');
     }
   }
 
   _onMouseUp(e) {
-    if (e.button === 0) {
-      this._firing = false;
-      this._emit('fireup');
-    }
-  }
-
-  get isFiring() {
-    return this._firing && this.isLocked;
+    if (e.button === 0) this._emit('fireup');
   }
 
   /** Returns accumulated mouse delta since last call and resets it. */

@@ -61,6 +61,7 @@ export class Game {
     this.elapsed = 0;
     this._cdT = 0;
     this._cdIndex = 0;
+    this._triggerPulled = false; // one click waiting to become one shot
 
     // scratch
     this._v1 = new THREE.Vector3();
@@ -139,6 +140,8 @@ export class Game {
         this.weapon.dryFire();
         this.sfx.dryFire();
         this.hud.toast('EMPTY — press R to reload', 900);
+      } else {
+        this._triggerPulled = true;
       }
     });
     this.input.on('keydown', (code) => {
@@ -225,6 +228,7 @@ export class Game {
     this.elapsed = 0;
     this._cdT = 0;
     this._cdIndex = 0;
+    this._triggerPulled = false;
     this.state = 'countdown';
     this.menu.showCountdown(COUNTDOWN[0][1]);
   }
@@ -313,6 +317,7 @@ export class Game {
   _pause() {
     if (this.state !== 'running') return;
     this.state = 'paused';
+    this._triggerPulled = false;
     this.input.exitLock();
     this.input.clearKeys();
     this.menu.showPause({
@@ -356,7 +361,10 @@ export class Game {
   /*  Shooting                                                           */
   /* ================================================================== */
   _handleShooting() {
-    if (this.input.isFiring && this.weapon.canFire()) {
+    if (this.weapon.isReloading) this._triggerPulled = false; // don't fire later from a click made mid-reload
+    // Semi-auto: each click fires once. A click during the brief cooldown waits for it to end.
+    if (this._triggerPulled && this.weapon.canFire()) {
+      this._triggerPulled = false;
       const shot = this.weapon.fire();
       this.player.addRecoil(shot.recoilPitch, shot.recoilYaw);
       this.sfx.gunshot();
