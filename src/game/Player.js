@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { AIM_ZOOM } from './Weapon.js';
 
 /*
   First-person player: mouse-look, WASD movement with sprint, AABB collision
@@ -27,6 +28,7 @@ export class Player {
     this.sprintSpeed = 5.4;
 
     this.sensitivity = 0.0022;
+    this.sights = 0; // 0..1, how far the pistol's sights are up; the game sets it each frame
 
     this.recoilPitch = 0;
     this.recoilYaw = 0;
@@ -77,8 +79,10 @@ export class Player {
   }
 
   look(dx, dy) {
-    this.yaw -= dx * this.sensitivity;
-    this.pitch -= dy * this.sensitivity;
+    // slower through the sights, so the view moves across the screen as fast as before
+    const speed = this.sensitivity / (1 + (AIM_ZOOM - 1) * this.sights);
+    this.yaw -= dx * speed;
+    this.pitch -= dy * speed;
     const limit = HALF_PI - 0.05;
     this.pitch = Math.max(-limit, Math.min(limit, this.pitch));
   }
@@ -122,7 +126,8 @@ export class Player {
     this._eye += (targetEye - this._eye) * Math.min(1, dt * 12);
 
     const sprinting = !this.crouching && input && (input.isDown('ShiftLeft') || input.isDown('ShiftRight'));
-    const speed = this.crouching ? this.walkSpeed * 0.5 : sprinting ? this.sprintSpeed : this.walkSpeed;
+    const pace = this.crouching ? this.walkSpeed * 0.5 : sprinting ? this.sprintSpeed : this.walkSpeed;
+    const speed = pace + (Math.min(pace, this.walkSpeed * 0.55) - pace) * this.sights;
 
     this._move.set(0, 0, 0);
     this._move.addScaledVector(this._forward, f);
@@ -141,7 +146,7 @@ export class Player {
     // head bob
     if (moving) this._bob += dt * (sprinting ? 13 : 9);
     else this._bob += (0 - (this._bob % (Math.PI * 2))) * 0; // idle: leave phase
-    const bobAmt = moving ? (sprinting ? 0.055 : 0.035) : 0;
+    const bobAmt = moving ? (sprinting ? 0.055 : 0.035) * (1 - 0.85 * this.sights) : 0;
 
     this._bobOffset = Math.sin(this._bob) * bobAmt;
 

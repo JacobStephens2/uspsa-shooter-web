@@ -3,7 +3,7 @@
 
   - Movement keys are polled (isDown).
   - Mouse look accumulates a delta while pointer-locked; the game consumes it once per frame.
-  - Discrete actions (fire, reload, key presses, lock changes) are delivered through a tiny emitter.
+  - Discrete actions (fire, aim, reload, key presses, lock changes) are delivered through a tiny emitter.
 */
 
 export class Input {
@@ -102,11 +102,14 @@ export class Input {
     if (!this.enabled) return;
     if (e.button === 0) {
       if (this.isLocked) this._emit('firedown');
+    } else if (e.button === 2) {
+      if (this.isLocked) this._emit('aimdown');
     }
   }
 
   _onMouseUp(e) {
     if (e.button === 0) this._emit('fireup');
+    else if (e.button === 2) this._emit('aimup');
   }
 
   /** Returns accumulated mouse delta since last call and resets it. */

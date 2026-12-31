@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 import { Input } from './Input.js';
 import { Player } from './Player.js';
-import { Weapon } from './Weapon.js';
+import { AIM_ZOOM, Weapon } from './Weapon.js';
 import { Fx } from './Fx.js';
 import { Stage1 } from './Stage1.js';
 import { Stage2 } from './Stage2.js';
@@ -27,6 +27,8 @@ const COUNTDOWN = [
   [2.9, '1', true, false],
   [3.7, '', false, true], // start beep + go
 ];
+
+const FIELD_OF_VIEW = 76; // degrees, top to bottom, from the hip
 
 export class Game {
   constructor() {
@@ -113,7 +115,7 @@ export class Game {
   _initScene() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x2a3138);
-    this.camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.03, 600);
+    this.camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, window.innerWidth / window.innerHeight, 0.03, 600);
     this.camera.rotation.order = 'YXZ';
     this.camera.position.set(0, 1.6, 2);
     this.scene.add(this.camera); // so the weapon view-model (a child) renders
@@ -145,6 +147,10 @@ export class Game {
         this._triggerPulled = true;
       }
     });
+    this.input.on('aimdown', () => {
+      if (this.state === 'running') this.weapon.pressAim();
+    });
+    this.input.on('aimup', () => this.weapon.releaseAim());
     this.input.on('keydown', (code) => {
       if (this.state === 'running') {
         if (code === 'KeyF' || code === 'Enter') this._completeStage();
@@ -485,9 +491,22 @@ export class Game {
     this.renderer.render(this.scene, this.camera);
   }
 
+  /** Zoom, steadier turning and no crosshair while the pistol's sights are up. */
+  _applySights() {
+    const sights = this.weapon.sights;
+    if (sights === this.player.sights) return;
+    this.player.sights = sights;
+    const half = Math.tan(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2)) / (1 + (AIM_ZOOM - 1) * sights);
+    this.camera.fov = THREE.MathUtils.radToDeg(Math.atan(half)) * 2;
+    this.camera.updateProjectionMatrix();
+    this.hud.setSights(sights);
+  }
+
   _update(dt) {
     this.fx.update(dt);
+    if (this.state !== 'running') this.weapon.lowerSights();
     this.weapon.update(dt);
+    this._applySights();
 
     if (this.state === 'countdown') {
       this._updateCountdown(dt);

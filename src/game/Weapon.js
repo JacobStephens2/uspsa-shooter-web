@@ -11,6 +11,12 @@ import * as THREE from 'three';
 const MAG_SIZE = 17;
 const FIRE_INTERVAL = 0.11; // seconds between shots (cap)
 const RELOAD_TIME = 1.9;
+const HIP_SPREAD = 0.0055; // radians; none through the sights
+const AIM_TIME = 0.14; // seconds to bring the sights up
+const TAP_TIME = 0.25; // a shorter right click switches aiming on or off
+
+/** How much closer things look through the sights. */
+export const AIM_ZOOM = 1.35;
 
 export class Weapon {
   constructor() {
@@ -22,11 +28,16 @@ export class Weapon {
     this._kick = 0; // 0..1 view-model recoil
     this._flash = 0; // 0..1 view-model muzzle flash
     this._trigger = 0;
+    this.aiming = false;
+    this._aim = 0; // 0 at the hip .. 1 at the eye
+    this._aimHeld = -1; // seconds the right button has been down, or -1
+    this._wasAiming = false;
 
     this.group = new THREE.Group();
     this.group.name = 'viewmodel';
     this._restPos = new THREE.Vector3(0.2, -0.2, -0.45);
     this._restRot = new THREE.Euler(0.02, -0.06, 0);
+    this._aimPos = new THREE.Vector3(0, -0.046, -0.42); // the sights' tops level with the eye
     this._buildModel();
     this._muzzleWorld = new THREE.Vector3();
   }
@@ -69,10 +80,15 @@ export class Weapon {
     guard.rotation.x = Math.PI / 2;
     gun.add(guard);
 
-    // rear sight
-    const sight = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.02), accent);
-    sight.position.set(0, 0.04, 0.06);
-    gun.add(sight);
+    // sights: a notch at the back and a bright post at the front, all with their tops at y = 0.046
+    for (const x of [-0.0145, 0.0145]) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.014, 0.014), accent);
+      blade.position.set(x, 0.039, 0.065);
+      gun.add(blade);
+    }
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.014, 0.012), new THREE.MeshBasicMaterial({ color: 0xff7a24 }));
+    post.position.set(0, 0.039, -0.185);
+    gun.add(post);
 
     for (const m of gun.children) {
       m.castShadow = false;
@@ -98,6 +114,31 @@ export class Weapon {
     this._cooldown = 0;
     this._kick = 0;
     this._flash = 0;
+    this.lowerSights();
+  }
+
+  /* Right button: hold it to aim, or click it to switch aiming on and off
+     (a trackpad can't hold the right button and click the left one). */
+  pressAim() {
+    this._wasAiming = this.aiming;
+    this.aiming = true;
+    this._aimHeld = 0;
+  }
+
+  releaseAim() {
+    if (this._aimHeld < 0) return;
+    if (this._wasAiming || this._aimHeld > TAP_TIME) this.aiming = false;
+    this._aimHeld = -1;
+  }
+
+  lowerSights() {
+    this.aiming = false;
+    this._aimHeld = -1;
+  }
+
+  /** How far the sights are up: 0 at the hip, 1 at the eye. */
+  get sights() {
+    return this._aim * this._aim * (3 - 2 * this._aim);
   }
 
   get isEmpty() {
@@ -122,9 +163,11 @@ export class Weapon {
     this._kick = 1;
     this._flash = 1;
     this._trigger = 1;
-    const recoilPitch = 0.017 + Math.random() * 0.006;
-    const recoilYaw = (Math.random() - 0.5) * 0.012;
-    return { recoilPitch, recoilYaw, spread: 0.0055 };
+    const hip = 1 - this.sights;
+    const steady = 0.6 + 0.4 * hip;
+    const recoilPitch = (0.017 + Math.random() * 0.006) * steady;
+    const recoilYaw = (Math.random() - 0.5) * 0.012 * steady;
+    return { recoilPitch, recoilYaw, spread: HIP_SPREAD * hip };
   }
 
   /** Empty-chamber trigger pull (no round). */
@@ -157,6 +200,11 @@ export class Weapon {
       }
     }
 
+    // sights come up while aiming, and down for a reload
+    if (this._aimHeld >= 0) this._aimHeld += dt;
+    const step = dt / AIM_TIME;
+    this._aim = Math.max(0, Math.min(1, this._aim + (this.aiming && !this.reloading ? step : -step)));
+
     // decay view-model recoil + flash
     this._kick += (0 - this._kick) * Math.min(1, dt * 16);
     this._flash = Math.max(0, this._flash - dt * 18);
@@ -166,18 +214,20 @@ export class Weapon {
 
   _animate() {
     const g = this.group;
-    // start from rest pose
-    let px = this._restPos.x;
-    let py = this._restPos.y;
-    let pz = this._restPos.z;
-    let rx = this._restRot.x;
-    let ry = this._restRot.y;
-    let rz = this._restRot.z;
+    // start from the rest pose, or the aimed one, or between them
+    const aim = this.sights;
+    const between = (rest, aimed) => rest + (aimed - rest) * aim;
+    let px = between(this._restPos.x, this._aimPos.x);
+    let py = between(this._restPos.y, this._aimPos.y);
+    let pz = between(this._restPos.z, this._aimPos.z);
+    let rx = between(this._restRot.x, 0);
+    let ry = between(this._restRot.y, 0);
+    let rz = between(this._restRot.z, 0);
 
     // recoil: gun kicks back and muzzle rises
     pz += this._kick * 0.05;
-    py += this._kick * 0.012;
-    rx -= this._kick * 0.35;
+    py += this._kick * between(0.012, 0.004);
+    rx += this._kick * between(0.35, 0.09);
 
     // trigger finger tick (tiny)
     rx -= this._trigger * 0.01;
