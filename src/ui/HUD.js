@@ -124,6 +124,9 @@ export class HUD {
 .${ROOT_CLASS} .pr-tick-left  { width: 8px; height: 2px; margin-top: -1px;  transform: translateX(-16px); }
 .${ROOT_CLASS} .pr-tick-right { width: 8px; height: 2px; margin-top: -1px;  transform: translateX(8px); }
 
+/* The pistol's own sights take over from the crosshair. */
+.${ROOT_CLASS} .pr-cross-dot, .${ROOT_CLASS} .pr-cross-tick { opacity: calc(1 - var(--sights, 0)); }
+
 /* --- Hit marker: rotated X that flashes on hit --- */
 .${ROOT_CLASS} .pr-hitmarker {
   position: absolute;
@@ -361,6 +364,11 @@ export class HUD {
   // ---------------------------------------------------------------------------
   // DOM
   // ---------------------------------------------------------------------------
+
+  /** @param {number} sights 0 at the hip .. 1 looking through the sights */
+  setSights(sights) {
+    this.root.style.setProperty('--sights', sights.toFixed(2));
+  }
 
   _buildDom() {
     // Clear any prior content (defensive on re-init).

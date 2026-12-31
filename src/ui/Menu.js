@@ -483,8 +483,9 @@ export class Menu {
     controlsGrid.className = 'menu-controls-grid';
     const bindings = [
       ['WASD', 'Move'],
-      ['Mouse', 'Aim'],
+      ['Mouse', 'Look'],
       ['Click', 'Shoot'],
+      ['Right click', 'Aim'],
       ['R', 'Reload'],
       ['Shift', 'Sprint'],
       ['Ctrl', 'Crouch'],
